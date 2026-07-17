@@ -1,0 +1,9 @@
+name = "jinju-app"
+compatibility_date = "2026-07-17"
+pages_build_output_dir = "dist"
+
+# D1 数据库绑定
+[[d1_databases]]
+binding = "DB"
+database_name = "jinju-db"
+database_id = "40fc56f8-a762-4acf-ab4b-d0709c3dc23b"

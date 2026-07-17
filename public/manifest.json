@@ -1,0 +1,44 @@
+{
+  "name": "启迪心灵 - 每日金句",
+  "short_name": "启迪心灵",
+  "description": "每日一句精选金句，启迪心灵，温暖人生",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#2C3E6B",
+  "theme_color": "#2C3E6B",
+  "orientation": "portrait",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/assets/logo-16.png",
+      "sizes": "16x16",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/logo-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/logo-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "splash_pages": null,
+  "prefer_related_applications": false,
+  "categories": [
+    "lifestyle",
+    "books",
+    "education"
+  ],
+  "lang": "zh-CN",
+  "dir": "ltr"
+}
