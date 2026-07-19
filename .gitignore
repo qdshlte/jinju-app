@@ -7,3 +7,5 @@ backend/data/
 backend/logs/
 backend/keys/
 .vite/
+.wrangler/tmp/
+.wrangler/state/
