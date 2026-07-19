@@ -1,258 +1,135 @@
 <template>
-  <div class="page" :class="{ active: store.state.currentPage === 'favorites' }">
-    <!-- 页面头部 -->
+<div id="favorites-page" class="page" role="region" aria-label="收藏夹" v-show="store.state.currentPage === 'favorites'">
     <div class="page-header">
-      <h1 class="page-title">
-        <i class="fas fa-heart"></i>
-        我的收藏
-      </h1>
-      <button
-        v-if="store.state.favorites.length > 0 && !store.state.isEditingFavorites"
-        class="edit-btn"
-        @click="enterEditMode"
-      >
-        编辑
-      </button>
-      <button
-        v-else-if="store.state.isEditingFavorites"
-        class="edit-btn"
-        style="background: rgba(196, 93, 74, 0.1); border-color: rgba(196, 93, 74, 0.2); color: var(--accent-red);"
-        @click="exitEditMode"
-      >
-        完成
-      </button>
+        <h1 class="page-title">
+            <i class="fas fa-heart" aria-hidden="true"></i>
+            我的收藏
+        </h1>
+        <button class="edit-btn" aria-label="编辑收藏" @click="toggleEdit">{{ isEditing ? '完成' : '编辑' }}</button>
     </div>
 
-    <!-- 收藏列表容器 -->
     <div class="favorites-container">
-      <!-- 空状态 -->
-      <div v-if="store.state.favorites.length === 0" class="empty-state">
-        <i class="fas fa-star"></i>
-        <h3>你收藏的星光，将在这里汇聚</h3>
-        <p>遇到触动心灵的金句，双击卡片即可收藏</p>
-      </div>
-
-      <!-- 收藏网格 -->
-      <div v-else class="favorites-grid">
-        <div
-          v-for="(fav, index) in store.state.favorites"
-          :key="fav.id"
-          class="favorite-card"
-          :class="{
-            'select-mode': store.state.isEditingFavorites,
-            selected: store.state.selectedFavorites.has(fav.id)
-          }"
-          :style="{ animationDelay: `${index * 0.05}s` }"
-          @click="onCardClick(fav)"
-        >
-          <!-- 复选框（编辑模式） -->
-          <div
-            class="checkbox-container"
-            :class="{ checked: store.state.selectedFavorites.has(fav.id) }"
-            @click.stop="toggleSelect(fav)"
-          >
-            <i v-if="store.state.selectedFavorites.has(fav.id)" class="fas fa-check"></i>
-          </div>
-
-          <!-- 金句内容 -->
-          <div
-            class="favorite-phrase"
-            v-html="escapeHtml(fav.phrase)"
-          ></div>
-
-          <div class="favorite-source">—— {{ escapeHtml(fav.source) }}</div>
-
-          <!-- 情感标签 -->
-          <div v-if="fav.emotion_coordinates" class="favorite-tags">
-            <span
-              v-for="tag in splitEmotions(fav.emotion_coordinates)"
-              :key="tag"
-              class="favorite-tag"
-            >{{ tag }}</span>
-          </div>
-
-          <!-- 收藏日期 -->
-          <div class="favorite-date">
-            <i class="far fa-clock" style="margin-right: 4px;"></i>
-            {{ formatFavDate(fav.created_at) }}
-          </div>
+        <!-- 空状态 -->
+        <div v-if="favorites.length === 0" class="empty-state">
+            <i class="fas fa-star" aria-hidden="true"></i>
+            <h3>你收藏的星光，将在这里汇聚</h3>
+            <p>遇到触动心灵的金句，双击卡片即可收藏</p>
         </div>
-      </div>
 
-      <!-- 编辑工具栏 -->
-      <div v-if="store.state.isEditingFavorites" class="edit-toolbar">
-        <button class="toolbar-btn" @click="selectAll">
-          <i v-if="isAllSelected" class="far fa-check-square"></i>
-          <i v-else class="far fa-square"></i>
-          全选
-        </button>
-        <button
-          class="toolbar-btn delete-btn"
-          :class="{ disabled: store.state.selectedFavorites.size === 0 }"
-          :disabled="store.state.selectedFavorites.size === 0"
-          @click="deleteSelected"
-        >
-          <i class="far fa-trash-alt"></i>
-          删除 ({{ store.state.selectedFavorites.size }})
-        </button>
-        <button class="toolbar-btn cancel-btn" @click="exitEditMode">
-          取消
-        </button>
-      </div>
+        <!-- 收藏网格 -->
+        <div v-else class="favorites-grid">
+            <div v-for="fav in favorites" :key="fav.id" class="favorite-card" :class="{ 'select-mode': isEditing }" @click="openDetail(fav)">
+                <!-- 编辑模式复选框 -->
+                <div v-if="isEditing" class="fav-checkbox" :class="{ checked: selectedIds.has(fav.id) }" @click.stop="toggleSelect(fav.id)">
+                    <i class="fas fa-check"></i>
+                </div>
+                <!-- 金句内容 -->
+                <p class="fav-phrase">{{ escapeHtml(fav.phrase) }}</p>
+                <p class="fav-source">—— {{ fav.source }}</p>
+                <div class="fav-tags">
+                    <span v-for="tag in (fav.emotion_coordinates||'').split('-')" class="fav-tag">{{ tag }}</span>
+                </div>
+                <p class="fav-date">{{ formatFavDate(fav.created_at) }}</p>
+            </div>
+        </div>
+
+        <!-- 编辑工具栏 -->
+        <div v-if="isEditing" class="edit-toolbar">
+            <button class="toolbar-btn" @click="toggleSelectAll">
+                <i class="far fa-check-square"></i> {{ allSelected ? '取消全选' : '全选' }}
+            </button>
+            <button class="toolbar-btn delete-btn" :class="{ disabled: selectedIds.size === 0 }" @click="deleteSelected">
+                <i class="far fa-trash-alt"></i> 删除 ({{ selectedIds.size }})
+            </button>
+            <button class="toolbar-btn cancel-btn" @click="cancelEdit">取消</button>
+        </div>
     </div>
-  </div>
+</div>
 </template>
 
 <script setup>
-import { computed } from "vue";
-import { useAppStore } from "../stores/app.js";
-import { escapeHtml } from "../utils/helpers.js";
-import * as api from "../api/index.js";
+import { ref, computed, onMounted } from 'vue'
+import { useAppStore } from "../stores/app.js"
+import * as api from "../api/index.js"
+import { escapeHtml } from "../utils/helpers.js"
 
-const store = useAppStore();
+const store = useAppStore()
 
-// --- 辅助函数 ---
+// reactive state
+const isEditing = ref(false)
+const selectedIds = ref(new Set())
 
-function splitEmotions(coords) {
-  if (!coords) return [];
-  return coords.split("-").filter(Boolean);
+// computed
+const favorites = computed(() => store.state.favorites)
+
+const allSelected = computed(() => {
+    return selectedIds.value.size === favorites.value.length && favorites.value.length > 0
+})
+
+// methods
+function toggleEdit() {
+    isEditing.value = !isEditing.value
 }
 
-function formatFavDate(isoString) {
-  if (!isoString) return "";
-  const date = new Date(isoString);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+function toggleSelect(id) {
+    const next = new Set(selectedIds.value)
+    if (next.has(id)) {
+        next.delete(id)
+    } else {
+        next.add(id)
+    }
+    selectedIds.value = next
 }
 
-// --- 计算属性 ---
-
-const isAllSelected = computed(() => {
-  if (store.state.favorites.length === 0) return false;
-  return store.state.selectedFavorites.size === store.state.favorites.length;
-});
-
-// --- 编辑模式 ---
-
-function enterEditMode() {
-  store.state.isEditingFavorites = true;
-  store.state.selectedFavorites = new Set();
+function toggleSelectAll() {
+    if (allSelected.value) {
+        selectedIds.value = new Set()
+    } else {
+        selectedIds.value = new Set(favorites.value.map(f => f.id))
+    }
 }
-
-function exitEditMode() {
-  store.state.isEditingFavorites = false;
-  store.state.selectedFavorites = new Set();
-}
-
-// --- 选择操作 ---
-
-function toggleSelect(fav) {
-  const set = store.state.selectedFavorites;
-  if (set.has(fav.id)) {
-    set.delete(fav.id);
-  } else {
-    set.add(fav.id);
-  }
-}
-
-function selectAll() {
-  if (isAllSelected.value) {
-    store.state.selectedFavorites = new Set();
-  } else {
-    store.state.selectedFavorites = new Set(
-      store.state.favorites.map((f) => f.id)
-    );
-  }
-}
-
-// --- 删除操作 ---
 
 async function deleteSelected() {
-  const ids = Array.from(store.state.selectedFavorites);
-  if (ids.length === 0) return;
-
-  // 收集待删除的收藏对象
-  const toRemove = store.state.favorites.filter((f) => ids.includes(f.id));
-
-  // 逐个调用后端 API 删除
-  for (const fav of toRemove) {
-    try {
-      await api.removeFavorite(fav.id);
-    } catch (e) {
-      console.warn("删除收藏失败（网络错误）:", fav.id, e);
+    const ids = [...selectedIds.value]
+    for (const id of ids) {
+        try {
+            await api.removeFavorite(id)
+            store.state.favorites = store.state.favorites.filter(f => f.id !== id)
+        } catch (e) {
+            console.error('删除收藏失败:', e)
+        }
     }
-  }
-
-  // 从本地 store 移除
-  for (const fav of toRemove) {
-    store.removeFavorite(fav);
-  }
-
-  store.state.selectedFavorites = new Set();
-
-  window.dispatchEvent(
-    new CustomEvent("show-notification", {
-      detail: {
-        message: `已删除 ${toRemove.length} 条收藏`,
-        type: "success",
-      },
-    })
-  );
+    selectedIds.value = new Set()
 }
 
-// --- 卡片点击 ---
-
-function onCardClick(fav) {
-  if (store.state.isEditingFavorites) {
-    toggleSelect(fav);
-    return;
-  }
-
-  store.state.currentDetailPhrase = fav;
-  store.state.currentPage = "detail";
+function cancelEdit() {
+    isEditing.value = false
+    selectedIds.value = new Set()
 }
+
+function openDetail(fav) {
+    store.state.currentDetailPhrase = fav
+    store.state.currentPage = 'detail'
+}
+
+function formatFavDate(date) {
+    if (!date) return ''
+    const d = new Date(date)
+    const y = d.getFullYear()
+    const m = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
+    return `${y}-${m}-${day}`
+}
+
+// 从服务端获取收藏列表，合并本地数据
+onMounted(async () => {
+    try {
+        const data = await api.fetchFavorites()
+        if (Array.isArray(data) && data.length > 0) {
+            store.state.favorites = data
+        }
+    } catch (e) {
+        console.error('获取收藏列表失败:', e)
+    }
+})
 </script>
-
-<style scoped>
-/* 编辑模式下卡片交互 */
-.favorite-card.select-mode {
-  cursor: default;
-}
-.favorite-card.select-mode:active {
-  transform: none;
-}
-
-/* 复选框容器在编辑模式下显示 */
-.favorite-card.select-mode .checkbox-container {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-/* 删除按钮禁用态 */
-.toolbar-btn.disabled,
-.toolbar-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* 提示动画延迟延迟容器 */
-.favorites-grid {
-  animation: none;
-}
-
-/* 空状态占满容器 */
-.empty-state i.fa-star {
-  font-size: 5rem;
-  margin-bottom: 30px;
-  color: var(--accent-gold-light);
-  animation: float 3s infinite ease-in-out;
-  opacity: 0.7;
-}
-
-/* 收藏日期图标颜色 */
-.favorite-date i {
-  opacity: 0.6;
-}
-</style>

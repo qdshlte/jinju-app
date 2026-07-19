@@ -1,81 +1,52 @@
 <template>
-  <Transition name="fade">
-    <div v-if="visible" class="detail-page">
-      <!-- 内容区域 -->
-      <div class="detail-content">
-        <div class="phrase-card">
-          <p class="phrase-text">{{ phrase?.phrase }}</p>
-          <p class="phrase-source">—— {{ phrase?.source || "佚名" }}</p>
-
-          <div v-if="tags.length" class="emotion-tags">
-            <span v-for="tag in tags" :key="tag" class="tag">#{{ tag }}</span>
-          </div>
-
-          <p v-if="phrase?.reason_for_selection" class="reason-text">
-            {{ phrase.reason_for_selection }}
-          </p>
-        </div>
+  <div id="detail-page" class="page" v-show="store.state.currentPage === 'detail'" role="dialog" aria-label="金句详情" aria-modal="true">
+    <div class="detail-background"></div>
+    <div class="detail-content">
+      <p class="detail-phrase">{{ detailPhrase.phrase }}</p>
+      <p class="detail-source">—— {{ detailPhrase.source }}</p>
+      <div class="detail-tags">
+        <span v-for="tag in emotionTags" class="emotion-tag">#{{ tag }}</span>
       </div>
-
-      <!-- 底部操作栏 -->
-      <div class="action-bar">
-        <button class="action-btn" @click="toggleFav" :title="isFav ? '取消收藏' : '收藏'">
-          <span v-html="isFav ? '&#61444;' : '&#61578;'"></span>
-          <span class="action-label">{{ isFav ? '已收藏' : '收藏' }}</span>
-        </button>
-
-        <button class="action-btn" @click="share" title="分享">
-          <span>&#61920;</span>
-          <span class="action-label">分享</span>
-        </button>
-
-        <button class="action-btn" @click="copyText" title="复制">
-          <span>&#61637;</span>
-          <span class="action-label">复制</span>
-        </button>
-
-        <button class="action-btn action-btn--close" @click="goBack" title="关闭">
-          <span>&#61453;</span>
-          <span class="action-label">关闭</span>
-        </button>
-      </div>
+      <p v-if="detailPhrase.reason_for_selection" class="detail-reason">{{ detailPhrase.reason_for_selection }}</p>
     </div>
-  </Transition>
+
+    <div class="detail-actions">
+      <button class="action-btn" aria-label="收藏" @click="toggleFav">
+        <i :class="isFav ? 'fas fa-heart' : 'far fa-heart'" aria-hidden="true"></i>
+      </button>
+      <button class="action-btn" aria-label="分享" @click="share">
+        <i class="fas fa-share-alt" aria-hidden="true"></i>
+      </button>
+      <button class="action-btn" aria-label="复制" @click="copyText">
+        <i class="far fa-copy" aria-hidden="true"></i>
+      </button>
+      <button class="action-btn close-btn" aria-label="关闭" @click="goBack">
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { useAppStore } from "../stores/app.js";
 const store = useAppStore();
 
-const visible = ref(false);
+const detailPhrase = computed(() => store.state.currentDetailPhrase);
 
-const phrase = computed(() => store.state.currentDetailPhrase);
-
-const tags = computed(() => {
-  const raw = phrase.value?.emotion_coordinates || "";
-  return raw
-    .split(/[-–—,，、]/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+const emotionTags = computed(() => {
+  if (!detailPhrase.value) return [];
+  return detailPhrase.value.emotion_coordinates.split("-");
 });
 
 const isFav = computed(() => {
-  if (!phrase.value) return false;
-  return store.isFavorited(phrase.value);
+  if (!detailPhrase.value) return false;
+  return store.isFavorited(detailPhrase.value);
 });
 
-watch(
-  () => store.state.currentPage,
-  (page) => {
-    visible.value = page === "detail";
-  },
-  { immediate: true }
-);
-
 function toggleFav() {
-  if (!phrase.value) return;
-  const nowFav = store.toggleFavorite(phrase.value);
+  if (!detailPhrase.value) return;
+  const nowFav = store.toggleFavorite(detailPhrase.value);
   const msg = nowFav ? "已收藏" : "已取消收藏";
   window.dispatchEvent(
     new CustomEvent("show-notification", {
@@ -85,8 +56,8 @@ function toggleFav() {
 }
 
 async function share() {
-  if (!phrase.value) return;
-  const text = `"${phrase.value.phrase}" —— ${phrase.value.source || "佚名"}`;
+  if (!detailPhrase.value) return;
+  const text = `"${detailPhrase.value.phrase}" —— ${detailPhrase.value.source || "佚名"}`;
   if (navigator.share) {
     try {
       await navigator.share({ text });
@@ -94,17 +65,18 @@ async function share() {
       // 用户取消分享，无需处理
     }
   } else {
-    await copyToClipboard(text);
+    await navigator.clipboard.writeText(text);
+    window.dispatchEvent(
+      new CustomEvent("show-notification", {
+        detail: { message: "已复制", type: "success" },
+      })
+    );
   }
 }
 
 async function copyText() {
-  if (!phrase.value) return;
-  const text = `"${phrase.value.phrase}" —— ${phrase.value.source || "佚名"}`;
-  await copyToClipboard(text);
-}
-
-async function copyToClipboard(text) {
+  if (!detailPhrase.value) return;
+  const text = `"${detailPhrase.value.phrase}" —— ${detailPhrase.value.source || "佚名"}`;
   try {
     await navigator.clipboard.writeText(text);
     window.dispatchEvent(
@@ -127,7 +99,7 @@ function goBack() {
 </script>
 
 <style scoped>
-.detail-page {
+#detail-page.page {
   position: fixed;
   inset: 0;
   z-index: 200;
@@ -137,22 +109,24 @@ function goBack() {
   color: #e8edf5;
 }
 
+.detail-background {
+  display: none;
+}
+
 .detail-content {
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 40px 28px;
   overflow-y: auto;
 }
 
-.phrase-card {
+.detail-phrase {
   max-width: 520px;
   width: 100%;
   text-align: center;
-}
-
-.phrase-text {
   font-size: 26px;
   line-height: 1.6;
   font-weight: 600;
@@ -161,14 +135,17 @@ function goBack() {
   color: #f0f4ff;
 }
 
-.phrase-source {
+.detail-source {
+  max-width: 520px;
+  width: 100%;
+  text-align: center;
   font-size: 16px;
   font-style: italic;
   color: #8899bb;
   margin: 0 0 28px;
 }
 
-.emotion-tags {
+.detail-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -176,7 +153,7 @@ function goBack() {
   margin-bottom: 24px;
 }
 
-.tag {
+.emotion-tag {
   display: inline-block;
   padding: 4px 14px;
   border-radius: 999px;
@@ -186,7 +163,9 @@ function goBack() {
   letter-spacing: 0.02em;
 }
 
-.reason-text {
+.detail-reason {
+  max-width: 520px;
+  width: 100%;
   font-size: 15px;
   line-height: 1.7;
   color: #7b8daf;
@@ -194,10 +173,10 @@ function goBack() {
   padding: 16px 20px;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.04);
+  box-sizing: border-box;
 }
 
-/* 底部操作栏 */
-.action-bar {
+.detail-actions {
   display: flex;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   padding: 8px 0;
@@ -215,7 +194,7 @@ function goBack() {
   border: none;
   background: none;
   cursor: pointer;
-  padding: 8px 4px;
+  padding: 12px 4px;
   color: #8899bb;
   font-size: 20px;
   transition: color 0.2s;
@@ -229,29 +208,11 @@ function goBack() {
   color: #f59e0b;
 }
 
-.action-btn--close {
+.action-btn.close-btn {
   color: #cc5555;
 }
 
-.action-btn--close:hover {
+.action-btn.close-btn:hover {
   color: #ee7777;
-}
-
-.action-label {
-  font-size: 11px;
-}
-
-/* 过渡动画 */
-.fade-enter-active {
-  transition: opacity 0.35s ease-out;
-}
-
-.fade-leave-active {
-  transition: opacity 0.25s ease-in;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
 }
 </style>

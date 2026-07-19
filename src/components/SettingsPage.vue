@@ -1,232 +1,146 @@
 <template>
-  <div class="page" :class="{ active: store.state.currentPage === 'settings' }">
-    <div class="settings-header">
-      <h1 class="settings-title">设置</h1>
+  <div id="settings-page" class="page" v-show="store.state.currentPage === 'settings'" role="region" aria-label="设置">
+    <div class="page-header">
+      <h1 class="page-title"><i class="fas fa-cog"></i> 设置</h1>
     </div>
+    <div class="settings-container">
 
-    <div class="settings-body">
-      <!-- 1. 每日提醒 -->
-      <section class="settings-section">
-        <h2 class="section-title">每日提醒</h2>
+      <!-- 每日提醒 -->
+      <div class="settings-section">
+        <h3 class="section-title"><i class="far fa-bell"></i> 每日提醒</h3>
         <div class="setting-item">
           <div class="setting-info">
-            <span class="setting-label">每日推送</span>
-            <span class="setting-desc">每天定时推送金句提醒</span>
+            <p class="setting-name">启用每日提醒</p>
+            <p class="setting-desc">每天定时接收精选金句</p>
           </div>
-          <label class="toggle-switch">
-            <input
-              type="checkbox"
-              :checked="store.state.settings.dailyReminder"
-              @change="onDailyReminderChange"
-            />
-            <span class="toggle-track"></span>
+          <label class="switch">
+            <input type="checkbox" v-model="store.state.settings.dailyReminder">
+            <span class="slider"></span>
           </label>
         </div>
-        <div v-if="store.state.settings.dailyReminder" class="setting-item">
-          <div class="setting-info">
-            <span class="setting-label">提醒时间</span>
-            <span class="setting-desc">选择每日推送时间</span>
-          </div>
-          <input
-            type="time"
-            class="time-input"
-            :value="store.state.settings.reminderTime"
-            @change="onReminderTimeChange"
-          />
-        </div>
-      </section>
-
-      <!-- 2. 显示设置 -->
-      <section class="settings-section">
-        <h2 class="section-title">显示设置</h2>
-
-        <!-- 字体大小 -->
         <div class="setting-item">
           <div class="setting-info">
-            <span class="setting-label">字体大小</span>
+            <p class="setting-name">提醒时间</p>
+            <p class="setting-desc">设置每日接收金句的时间</p>
           </div>
-          <div class="btn-group">
-            <button
-              v-for="opt in fontSizeOptions"
-              :key="opt.value"
-              class="btn-option"
-              :class="{ active: store.state.settings.fontSize === opt.value }"
-              @click="onFontSizeChange(opt.value)"
-            >{{ opt.label }}</button>
-          </div>
+          <input type="time" v-model="store.state.settings.reminderTime" class="time-picker">
         </div>
+      </div>
 
-        <!-- 字体风格 -->
+      <!-- 显示设置 -->
+      <div class="settings-section">
+        <h3 class="section-title"><i class="far fa-eye"></i> 显示设置</h3>
         <div class="setting-item">
           <div class="setting-info">
-            <span class="setting-label">字体风格</span>
+            <p class="setting-name">字体大小</p>
+            <p class="setting-desc">调整金句显示大小</p>
           </div>
-          <div class="btn-group">
-            <button
-              v-for="opt in fontFamilyOptions"
-              :key="opt.value"
-              class="btn-option"
-              :class="{ active: store.state.settings.fontFamily === opt.value }"
-              @click="onFontFamilyChange(opt.value)"
-            >{{ opt.label }}</button>
+          <div class="font-size-control">
+            <button v-for="s in sizes" :key="s.val" class="size-btn" :class="{ active: store.state.settings.fontSize === s.val }" @click="setFontSize(s.val)">{{ s.label }}</button>
           </div>
         </div>
-
-        <!-- 主题 -->
         <div class="setting-item">
           <div class="setting-info">
-            <span class="setting-label">主题</span>
+            <p class="setting-name">字体风格</p>
+            <p class="setting-desc">选择衬线或非衬线字体</p>
           </div>
-          <div class="btn-group">
-            <button
-              v-for="opt in themeOptions"
-              :key="opt.value"
-              class="btn-option"
-              :class="{ active: store.state.settings.theme === opt.value }"
-              @click="onThemeChange(opt.value)"
-            >{{ opt.label }}</button>
+          <div class="font-family-control">
+            <button class="font-btn" :class="{ active: store.state.settings.fontFamily === 'serif' }" @click="store.state.settings.fontFamily='serif'">衬线体</button>
+            <button class="font-btn" :class="{ active: store.state.settings.fontFamily === 'sans' }" @click="store.state.settings.fontFamily='sans'">非衬线体</button>
           </div>
         </div>
-      </section>
-
-      <!-- 3. 数据管理 -->
-      <section class="settings-section">
-        <h2 class="section-title">数据管理</h2>
-
-        <div class="setting-item action-item" @click="onClearCache">
-          <div class="setting-info">
-            <span class="setting-label">清除缓存</span>
-            <span class="setting-desc">清除本地缓存数据</span>
-          </div>
-          <span class="action-arrow">&rsaquo;</span>
-        </div>
-
-        <div class="setting-item action-item" @click="onExportFavorites">
-          <div class="setting-info">
-            <span class="setting-label">导出收藏</span>
-            <span class="setting-desc">将收藏导出为 JSON 文件</span>
-          </div>
-          <span class="action-arrow">&rsaquo;</span>
-        </div>
-
-        <div class="setting-item action-item" @click="onImportFavorites">
-          <div class="setting-info">
-            <span class="setting-label">导入收藏</span>
-            <span class="setting-desc">从 JSON 文件导入收藏</span>
-          </div>
-          <span class="action-arrow">&rsaquo;</span>
-        </div>
-        <input
-          ref="fileInputRef"
-          type="file"
-          accept=".json,application/json"
-          style="display:none"
-          @change="onFileSelected"
-        />
-      </section>
-
-      <!-- 4. 刷新金句 -->
-      <section class="settings-section">
-        <h2 class="section-title">刷新金句</h2>
         <div class="setting-item">
           <div class="setting-info">
-            <span class="setting-label">今日剩余刷新次数</span>
-            <span class="setting-desc">{{ store.state.refreshRemaining }} 次</span>
+            <p class="setting-name">主题</p>
+            <p class="setting-desc">选择浅色或深色主题</p>
           </div>
-          <button
-            class="btn-primary"
-            :disabled="store.state.refreshRemaining <= 0 || refreshing"
-            @click="onRefreshPhrases"
-          >{{ refreshing ? '刷新中...' : '刷新' }}</button>
+          <div class="theme-control">
+            <button v-for="t in themes" :key="t.val" class="theme-btn" :class="{ active: store.state.settings.theme === t.val }" @click="store.state.settings.theme=t.val"><i :class="t.icon"></i> {{ t.label }}</button>
+          </div>
         </div>
-      </section>
+      </div>
 
-      <!-- 5. 反馈与评价 -->
-      <section class="settings-section">
-        <h2 class="section-title">反馈与评价</h2>
+      <!-- 数据管理 -->
+      <div class="settings-section">
+        <h3 class="section-title"><i class="fas fa-database"></i> 数据管理</h3>
+        <div class="setting-item"><button class="action-setting-btn" @click="clearCache"><i class="fas fa-broom"></i><span>清除缓存</span></button></div>
+        <div class="setting-item"><button class="action-setting-btn" @click="exportFavorites"><i class="fas fa-file-export"></i><span>导出收藏</span></button></div>
+        <div class="setting-item"><button class="action-setting-btn" @click="triggerImport"><i class="fas fa-file-import"></i><span>导入收藏</span></button></div>
+      </div>
 
-        <div class="setting-item action-item" @click="showFeedbackModal = true">
+      <!-- 刷新金句 -->
+      <div class="settings-section">
+        <h3 class="section-title"><i class="fas fa-sync-alt"></i> 刷新金句</h3>
+        <div class="setting-item">
           <div class="setting-info">
-            <span class="setting-label">意见反馈</span>
-            <span class="setting-desc">告诉我们你的想法</span>
+            <p class="setting-name">手动刷新</p>
+            <p class="setting-desc">获取10条新的金句（每日限3次）</p>
           </div>
-          <span class="action-arrow">&rsaquo;</span>
+          <button class="refresh-btn" @click="doRefresh"><i class="fas fa-redo"></i> 刷新金句</button>
         </div>
+        <p class="refresh-hint">今日还可刷新 <span class="refresh-remaining">{{ store.state.refreshRemaining }}</span> 次</p>
+      </div>
 
-        <div class="setting-item action-item" @click="showRatingModal = true">
+      <!-- 隐私与安全 -->
+      <div class="settings-section">
+        <h3 class="section-title"><i class="fas fa-shield-alt"></i> 隐私与安全</h3>
+        <div class="setting-item">
           <div class="setting-info">
-            <span class="setting-label">评价应用</span>
-            <span class="setting-desc">为应用打分</span>
+            <p class="setting-name">隐私模式</p>
+            <p class="setting-desc">隐藏敏感信息，保护隐私</p>
           </div>
-          <span class="action-arrow">&rsaquo;</span>
+          <label class="switch">
+            <input type="checkbox" v-model="store.state.settings.privacyMode">
+            <span class="slider"></span>
+          </label>
         </div>
-      </section>
+      </div>
 
-      <!-- 6. 关于 -->
-      <section class="settings-section about-section">
-        <div class="about-content">
-          <div class="about-logo">
-            <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-              <rect width="48" height="48" rx="12" fill="#f59e0b"/>
-              <text x="24" y="30" text-anchor="middle" fill="#fff" font-size="24" font-family="serif">言</text>
-            </svg>
-          </div>
-          <h2 class="about-name">金句</h2>
-          <p class="about-version">版本 {{ appVersion }}</p>
-          <p class="about-desc">每日精选，触动心灵</p>
-        </div>
-      </section>
-    </div>
+      <!-- 反馈与评价 -->
+      <div class="settings-section">
+        <h3 class="section-title"><i class="fas fa-heart"></i> 反馈与评价</h3>
+        <div class="setting-item"><button class="action-setting-btn" @click="showFeedback=true"><i class="fas fa-comment-dots"></i><span>意见反馈</span></button></div>
+        <div class="setting-item"><button class="action-setting-btn" @click="showRating=true"><i class="fas fa-star"></i><span>评价应用</span></button></div>
+      </div>
 
-    <!-- 意见反馈弹窗 -->
-    <div v-if="showFeedbackModal" class="modal-mask" @click.self="showFeedbackModal = false">
-      <div class="modal-content">
-        <h3 class="modal-title">意见反馈</h3>
-        <textarea
-          v-model="feedbackText"
-          class="modal-textarea"
-          placeholder="请描述你的意见或建议..."
-          rows="5"
-        ></textarea>
-        <div class="modal-actions">
-          <button class="btn-secondary" @click="showFeedbackModal = false">取消</button>
-          <button
-            class="btn-primary"
-            :disabled="!feedbackText.trim() || submittingFeedback"
-            @click="onSubmitFeedback"
-          >{{ submittingFeedback ? '提交中...' : '提交' }}</button>
+      <!-- 关于 -->
+      <div class="settings-section">
+        <h3 class="section-title"><i class="far fa-address-card"></i> 关于我们</h3>
+        <div class="app-info">
+          <img src="/assets/logo-180.png" alt="应用Logo" class="app-logo" width="80" height="80">
+          <p class="app-name">启迪心灵 - 每日金句</p>
+          <p class="app-version">版本 4.0.0</p>
         </div>
       </div>
     </div>
 
-    <!-- 评分弹窗 -->
-    <div v-if="showRatingModal" class="modal-mask" @click.self="showRatingModal = false">
-      <div class="modal-content rating-modal">
-        <h3 class="modal-title">评价应用</h3>
-        <div class="star-rating">
-          <button
-            v-for="star in 5"
-            :key="star"
-            class="star-btn"
-            :class="{ active: star <= selectedRating }"
-            @click="selectedRating = star"
-          >&#9733;</button>
+    <!-- 反馈对话框 -->
+    <div v-if="showFeedback" class="dialog-overlay" role="dialog" aria-label="意见反馈">
+      <div class="dialog feedback-dialog">
+        <h3 class="dialog-title">意见反馈</h3>
+        <div class="feedback-type-selector">
+          <button v-for="ft in feedbackTypes" :key="ft.val" class="feedback-type-btn" :class="{ active: feedbackType === ft.val }" @click="feedbackType=ft.val">{{ ft.label }}</button>
         </div>
-        <p v-if="selectedRating > 0" class="rating-text">{{ ratingLabels[selectedRating - 1] }}</p>
-        <textarea
-          v-if="selectedRating > 0"
-          v-model="ratingComment"
-          class="modal-textarea"
-          placeholder="可选：留下你的评语..."
-          rows="3"
-        ></textarea>
-        <div class="modal-actions">
-          <button class="btn-secondary" @click="showRatingModal = false">取消</button>
-          <button
-            class="btn-primary"
-            :disabled="selectedRating === 0 || submittingRating"
-            @click="onSubmitRating"
-          >{{ submittingRating ? '提交中...' : '提交评分' }}</button>
+        <textarea v-model="feedbackContent" class="feedback-textarea" placeholder="请在这里输入您的反馈内容..." rows="5"></textarea>
+        <input v-model="feedbackContact" type="text" class="feedback-input" placeholder="联系方式（选填）">
+        <div class="dialog-actions">
+          <button class="dialog-btn cancel-btn" @click="showFeedback=false">取消</button>
+          <button class="dialog-btn confirm-btn" @click="submitFeedback">提交</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 评分对话框 -->
+    <div v-if="showRating" class="dialog-overlay" role="dialog" aria-label="应用评分">
+      <div class="dialog rating-dialog">
+        <h3 class="dialog-title">评价应用</h3>
+        <div class="rating-stars">
+          <i v-for="s in 5" :key="s" class="star" :class="s <= ratingScore ? 'fas fa-star' : 'far fa-star'" @click="ratingScore=s"></i>
+        </div>
+        <textarea v-model="ratingComment" class="feedback-textarea" placeholder="分享您的使用体验（选填）" rows="3"></textarea>
+        <div class="dialog-actions">
+          <button class="dialog-btn cancel-btn" @click="showRating=false">取消</button>
+          <button class="dialog-btn confirm-btn" @click="submitRating">提交</button>
         </div>
       </div>
     </div>
@@ -241,77 +155,62 @@ import { Storage } from "../utils/storage.js";
 
 const store = useAppStore();
 
-const appVersion = "4.0.0";
-
-// 选项
-const fontSizeOptions = [
-  { label: "小", value: "small" },
-  { label: "中", value: "medium" },
-  { label: "大", value: "large" },
+// --- reactive state ---
+const sizes = [
+  { val: "small", label: "小" },
+  { val: "medium", label: "中" },
+  { val: "large", label: "大" },
 ];
 
-const fontFamilyOptions = [
-  { label: "衬线体", value: "serif" },
-  { label: "非衬线体", value: "sans" },
+const themes = [
+  { val: "light", label: "浅色", icon: "far fa-sun" },
+  { val: "dark", label: "深色", icon: "far fa-moon" },
+  { val: "auto", label: "自动", icon: "fas fa-adjust" },
 ];
 
-const themeOptions = [
-  { label: "浅色", value: "light" },
-  { label: "深色", value: "dark" },
-  { label: "自动", value: "auto" },
+const feedbackTypes = [
+  { val: "suggestion", label: "建议" },
+  { val: "bug", label: "问题反馈" },
+  { val: "praise", label: "表扬" },
+  { val: "other", label: "其他" },
 ];
 
-const ratingLabels = ["不满意", "一般", "不错", "满意", "非常满意"];
+const showFeedback = ref(false);
+const showRating = ref(false);
+const feedbackType = ref("suggestion");
+const feedbackContent = ref("");
+const feedbackContact = ref("");
+const ratingScore = ref(0);
+const ratingComment = ref("");
 
-// --- 每日提醒 ---
-function onDailyReminderChange(e) {
-  store.state.settings.dailyReminder = e.target.checked;
-  applyAndNotify();
+// --- methods ---
+function setFontSize(val) {
+  store.state.settings.fontSize = val;
+  store.saveSettings();
 }
 
-function onReminderTimeChange(e) {
-  store.state.settings.reminderTime = e.target.value;
-  applyAndNotify();
-}
-
-// --- 显示设置 ---
-function onFontSizeChange(value) {
-  store.state.settings.fontSize = value;
-  applyAndNotify();
-}
-
-function onFontFamilyChange(value) {
-  store.state.settings.fontFamily = value;
-  applyAndNotify();
-}
-
-function onThemeChange(value) {
-  store.state.settings.theme = value;
-  applyAndNotify();
-}
-
-// --- 数据管理 ---
-async function onClearCache() {
+function clearCache() {
   Storage.remove("phrases_cache");
-  // 清除 Cache Storage API
-  try {
-    if ("caches" in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((key) => caches.delete(key)));
-    }
-  } catch (err) {
-    console.warn("清除 Cache Storage 失败:", err);
-  }
-  showNotification("缓存已清除", "success");
+  window.dispatchEvent(
+    new CustomEvent("show-notification", {
+      detail: { message: "缓存已清除", type: "success" },
+    })
+  );
 }
 
-function onExportFavorites() {
+function exportFavorites() {
   const favorites = store.state.favorites;
-  if (!favorites.length) {
-    showNotification("暂无收藏可导出", "info");
+  if (!favorites || favorites.length === 0) {
+    window.dispatchEvent(
+      new CustomEvent("show-notification", {
+        detail: { message: "暂无收藏可导出", type: "info" },
+      })
+    );
     return;
   }
-  const blob = new Blob([JSON.stringify(favorites, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify(favorites, null, 2)], {
+    type: "application/json",
+  });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -320,170 +219,145 @@ function onExportFavorites() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  showNotification("收藏已导出", "success");
 }
 
-const fileInputRef = ref(null);
-
-function onImportFavorites() {
-  fileInputRef.value?.click();
-}
-
-async function onFileSelected(e) {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  try {
-    const text = await file.text();
-    const data = JSON.parse(text);
-    if (!Array.isArray(data)) {
-      throw new Error("无效的收藏文件格式");
-    }
-    // 合并导入
-    for (const item of data) {
-      if (item.phrase) {
-        store.addFavorite(item);
+function triggerImport() {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".json,application/json";
+  input.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if (!Array.isArray(data)) throw new Error("无效的收藏文件格式");
+      for (const item of data) {
+        if (item && item.phrase) {
+          store.addFavorite(item);
+        }
       }
+      store.saveFavorites();
+      window.dispatchEvent(
+        new CustomEvent("show-notification", {
+          detail: { message: `成功导入 ${data.length} 条收藏`, type: "success" },
+        })
+      );
+    } catch (err) {
+      window.dispatchEvent(
+        new CustomEvent("show-notification", {
+          detail: { message: "导入失败：" + (err.message || "文件格式错误"), type: "error" },
+        })
+      );
     }
-    store.saveFavorites();
-    showNotification(`成功导入 ${data.length} 条收藏`, "success");
-  } catch (err) {
-    showNotification("导入失败：" + (err.message || "文件格式错误"), "error");
-  }
-  // 重置 input，允许重复选择同一文件
-  e.target.value = "";
+  });
+  input.click();
 }
 
-// --- 刷新金句 ---
-const refreshing = ref(false);
-
-async function onRefreshPhrases() {
-  if (store.state.refreshRemaining <= 0 || refreshing.value) return;
-  refreshing.value = true;
+async function doRefresh() {
   try {
     const data = await api.refreshPhrases();
-    if (data.data?.resonant_phrases) {
+    if (data?.data?.resonant_phrases) {
       store.state.currentPhrases = data.data.resonant_phrases;
       store.state.currentIndex = 0;
     }
     const remaining = Math.max(0, store.state.refreshRemaining - 1);
-    store.updateRefreshRemaining(remaining);
-    showNotification("金句已刷新", "success");
+    store.state.refreshRemaining = remaining;
+    window.dispatchEvent(
+      new CustomEvent("show-notification", {
+        detail: { message: "金句已刷新", type: "success" },
+      })
+    );
   } catch (err) {
-    showNotification("刷新失败：" + (err.message || "请稍后重试"), "error");
-  } finally {
-    refreshing.value = false;
+    window.dispatchEvent(
+      new CustomEvent("show-notification", {
+        detail: { message: "刷新失败：" + (err.message || "请稍后重试"), type: "error" },
+      })
+    );
   }
 }
 
-// --- 反馈弹窗 ---
-const showFeedbackModal = ref(false);
-const feedbackText = ref("");
-const submittingFeedback = ref(false);
-
-async function onSubmitFeedback() {
-  const text = feedbackText.value.trim();
-  if (!text) return;
-  submittingFeedback.value = true;
+async function submitFeedback() {
   try {
-    await api.submitFeedback({ content: text });
-    showNotification("感谢你的反馈！", "success");
-    showFeedbackModal.value = false;
-    feedbackText.value = "";
+    await api.submitFeedback({
+      type: feedbackType.value,
+      content: feedbackContent.value,
+      contact: feedbackContact.value,
+    });
+    window.dispatchEvent(
+      new CustomEvent("show-notification", {
+        detail: { message: "感谢您的反馈！", type: "success" },
+      })
+    );
+    showFeedback.value = false;
+    feedbackContent.value = "";
+    feedbackContact.value = "";
+    feedbackType.value = "suggestion";
   } catch (err) {
-    showNotification("提交失败：" + (err.message || "请稍后重试"), "error");
-  } finally {
-    submittingFeedback.value = false;
+    window.dispatchEvent(
+      new CustomEvent("show-notification", {
+        detail: { message: "提交失败：" + (err.message || "请稍后重试"), type: "error" },
+      })
+    );
   }
 }
 
-// --- 评分弹窗 ---
-const showRatingModal = ref(false);
-const selectedRating = ref(0);
-const ratingComment = ref("");
-const submittingRating = ref(false);
-
-async function onSubmitRating() {
-  if (selectedRating.value === 0) return;
-  submittingRating.value = true;
+async function submitRating() {
   try {
     await api.submitRating({
-      rating: selectedRating.value,
-      comment: ratingComment.value.trim() || "",
+      rating: ratingScore.value,
+      comment: ratingComment.value,
     });
-    showNotification("感谢你的评价！", "success");
-    showRatingModal.value = false;
-    selectedRating.value = 0;
+    window.dispatchEvent(
+      new CustomEvent("show-notification", {
+        detail: { message: "感谢您的评价！", type: "success" },
+      })
+    );
+    showRating.value = false;
+    ratingScore.value = 0;
     ratingComment.value = "";
   } catch (err) {
-    showNotification("提交失败：" + (err.message || "请稍后重试"), "error");
-  } finally {
-    submittingRating.value = false;
+    window.dispatchEvent(
+      new CustomEvent("show-notification", {
+        detail: { message: "提交失败：" + (err.message || "请稍后重试"), type: "error" },
+      })
+    );
   }
-}
-
-// --- 工具函数 ---
-function applyAndNotify() {
-  store.saveSettings();
-  applySettingsToBody();
-}
-
-function applySettingsToBody() {
-  const s = store.state.settings;
-  document.body.classList.remove("font-small", "font-medium", "font-large");
-  document.body.classList.add(`font-${s.fontSize}`);
-  document.body.classList.remove("serif-font", "sans-font");
-  document.body.classList.add(s.fontFamily === "serif" ? "serif-font" : "sans-font");
-
-  document.body.classList.remove("dark-theme", "light-theme");
-  if (s.theme === "dark") {
-    document.body.classList.add("dark-theme");
-  } else if (s.theme === "light") {
-    document.body.classList.add("light-theme");
-  } else {
-    const isDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-    document.body.classList.add(isDark ? "dark-theme" : "light-theme");
-  }
-}
-
-function showNotification(message, type = "info") {
-  window.dispatchEvent(
-    new CustomEvent("show-notification", { detail: { message, type } })
-  );
 }
 </script>
 
 <style scoped>
-.page {
-  display: none;
+#settings-page {
+  display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
 }
 
-.page.active {
-  display: flex;
-}
-
-.settings-header {
+.page-header {
   flex-shrink: 0;
-  padding: 20px 20px 12px;
+  padding: 20px 20px 8px;
 }
 
-.settings-title {
+.page-title {
   font-size: 24px;
   font-weight: 700;
   margin: 0;
   color: var(--text-primary, #1f2937);
 }
 
-.settings-body {
+.page-title i {
+  margin-right: 8px;
+  color: var(--accent-color, #f59e0b);
+}
+
+.settings-container {
   flex: 1;
   overflow-y: auto;
   padding: 0 20px 100px;
   -webkit-overflow-scrolling: touch;
 }
 
-/* 章节 */
 .settings-section {
   margin-bottom: 24px;
 }
@@ -491,11 +365,15 @@ function showNotification(message, type = "info") {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: var(--text-secondary, #f59e0b);
-  margin: 0 0 8px;
+  color: var(--accent-color, #f59e0b);
+  margin: 0 0 10px;
   padding-left: 4px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+}
+
+.section-title i {
+  margin-right: 6px;
 }
 
 /* 设置项 */
@@ -516,34 +394,21 @@ function showNotification(message, type = "info") {
   min-width: 0;
 }
 
-.setting-label {
+.setting-name {
   font-size: 15px;
   font-weight: 500;
+  margin: 0;
   color: var(--text-primary, #1f2937);
 }
 
 .setting-desc {
   font-size: 12px;
+  margin: 0;
   color: var(--text-tertiary, #9ca3af);
 }
 
-.action-item {
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.action-item:active {
-  background: var(--card-bg-active, #f3f4f6);
-}
-
-.action-arrow {
-  font-size: 24px;
-  color: var(--text-tertiary, #d1d5db);
-  line-height: 1;
-}
-
 /* 开关 */
-.toggle-switch {
+.switch {
   position: relative;
   display: inline-block;
   width: 48px;
@@ -551,14 +416,14 @@ function showNotification(message, type = "info") {
   flex-shrink: 0;
 }
 
-.toggle-switch input {
+.switch input {
   position: absolute;
   opacity: 0;
   width: 0;
   height: 0;
 }
 
-.toggle-track {
+.slider {
   position: absolute;
   inset: 0;
   background: #d1d5db;
@@ -567,7 +432,7 @@ function showNotification(message, type = "info") {
   transition: background 0.25s;
 }
 
-.toggle-track::after {
+.slider::after {
   content: "";
   position: absolute;
   top: 3px;
@@ -577,19 +442,19 @@ function showNotification(message, type = "info") {
   background: #fff;
   border-radius: 50%;
   transition: transform 0.25s;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
 
-.toggle-switch input:checked + .toggle-track {
+.switch input:checked + .slider {
   background: #f59e0b;
 }
 
-.toggle-switch input:checked + .toggle-track::after {
+.switch input:checked + .slider::after {
   transform: translateX(20px);
 }
 
-/* 时间输入 */
-.time-input {
+/* 时间选择 */
+.time-picker {
   border: 1px solid var(--border-color, #e5e7eb);
   border-radius: 8px;
   padding: 8px 10px;
@@ -600,18 +465,18 @@ function showNotification(message, type = "info") {
   flex-shrink: 0;
 }
 
-.time-input:focus {
+.time-picker:focus {
   border-color: #f59e0b;
 }
 
-/* 按钮组 */
-.btn-group {
+/* 字体大小控制 */
+.font-size-control {
   display: flex;
   gap: 6px;
   flex-shrink: 0;
 }
 
-.btn-option {
+.size-btn {
   border: 1px solid var(--border-color, #e5e7eb);
   background: var(--btn-bg, #f9fafb);
   color: var(--text-primary, #1f2937);
@@ -623,93 +488,169 @@ function showNotification(message, type = "info") {
   white-space: nowrap;
 }
 
-.btn-option.active {
+.size-btn.active {
   background: #f59e0b;
   color: #fff;
   border-color: #f59e0b;
 }
 
-.btn-option:active {
+.size-btn:active {
   transform: scale(0.96);
 }
 
-/* 主要按钮 */
-.btn-primary {
+/* 字体风格控制 */
+.font-family-control {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.font-btn {
+  border: 1px solid var(--border-color, #e5e7eb);
+  background: var(--btn-bg, #f9fafb);
+  color: var(--text-primary, #1f2937);
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.font-btn.active {
+  background: #f59e0b;
+  color: #fff;
+  border-color: #f59e0b;
+}
+
+.font-btn:active {
+  transform: scale(0.96);
+}
+
+/* 主题控制 */
+.theme-control {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.theme-btn {
+  border: 1px solid var(--border-color, #e5e7eb);
+  background: var(--btn-bg, #f9fafb);
+  color: var(--text-primary, #1f2937);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.theme-btn i {
+  margin-right: 4px;
+}
+
+.theme-btn.active {
+  background: #f59e0b;
+  color: #fff;
+  border-color: #f59e0b;
+}
+
+.theme-btn:active {
+  transform: scale(0.96);
+}
+
+/* 数据管理操作按钮 */
+.action-setting-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: var(--card-bg, #fff);
+  color: var(--text-primary, #1f2937);
+  font-size: 15px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+  text-align: left;
+}
+
+.action-setting-btn:active {
+  background: var(--card-bg-active, #f3f4f6);
+}
+
+.action-setting-btn i {
+  width: 20px;
+  color: var(--accent-color, #f59e0b);
+  font-size: 16px;
+}
+
+/* 刷新 */
+.refresh-btn {
   border: none;
   background: #f59e0b;
   color: #fff;
-  padding: 8px 20px;
+  padding: 8px 18px;
   border-radius: 8px;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s, opacity 0.15s;
+  transition: background 0.15s;
   flex-shrink: 0;
 }
 
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-primary:not(:disabled):active {
+.refresh-btn:active {
   background: #d97706;
 }
 
-.btn-secondary {
-  border: 1px solid var(--border-color, #e5e7eb);
-  background: var(--btn-bg, #f9fafb);
-  color: var(--text-primary, #1f2937);
-  padding: 8px 20px;
-  border-radius: 8px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background 0.15s;
+.refresh-btn i {
+  margin-right: 6px;
 }
 
-.btn-secondary:active {
-  background: var(--card-bg-active, #f3f4f6);
+.refresh-hint {
+  font-size: 12px;
+  color: var(--text-tertiary, #9ca3af);
+  margin: 8px 0 0;
+  padding-left: 16px;
+}
+
+.refresh-remaining {
+  font-weight: 600;
+  color: var(--accent-color, #f59e0b);
 }
 
 /* 关于 */
-.about-section {
-  text-align: center;
-  padding-top: 16px;
-}
-
-.about-content {
+.app-info {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 24px 0;
+  text-align: center;
 }
 
-.about-logo {
+.app-logo {
+  border-radius: 16px;
   margin-bottom: 4px;
 }
 
-.about-name {
-  font-size: 20px;
+.app-name {
+  font-size: 18px;
   font-weight: 700;
   margin: 0;
   color: var(--text-primary, #1f2937);
 }
 
-.about-version {
+.app-version {
   font-size: 13px;
+  margin: 0;
   color: var(--text-tertiary, #9ca3af);
-  margin: 0;
 }
 
-.about-desc {
-  font-size: 13px;
-  color: var(--text-secondary, #6b7280);
-  margin: 0;
-}
-
-/* 弹窗遮罩 */
-.modal-mask {
+/* --- 对话框 --- */
+.dialog-overlay {
   position: fixed;
   inset: 0;
   z-index: 200;
@@ -720,16 +661,16 @@ function showNotification(message, type = "info") {
   padding: 24px;
 }
 
-.modal-content {
+.dialog {
   background: #fff;
   border-radius: 16px;
   padding: 24px;
   width: 100%;
-  max-width: 360px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+  max-width: 380px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
 }
 
-.modal-title {
+.dialog-title {
   font-size: 18px;
   font-weight: 600;
   margin: 0 0 16px;
@@ -737,7 +678,36 @@ function showNotification(message, type = "info") {
   text-align: center;
 }
 
-.modal-textarea {
+/* 反馈类型选择 */
+.feedback-type-selector {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.feedback-type-btn {
+  flex: 1;
+  min-width: 60px;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  color: #374151;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+
+.feedback-type-btn.active {
+  background: #f59e0b;
+  color: #fff;
+  border-color: #f59e0b;
+}
+
+/* 文本域 */
+.feedback-textarea {
   width: 100%;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
@@ -749,57 +719,97 @@ function showNotification(message, type = "info") {
   resize: vertical;
   outline: none;
   box-sizing: border-box;
+  margin-bottom: 10px;
 }
 
-.modal-textarea:focus {
+.feedback-textarea:focus {
   border-color: #f59e0b;
 }
 
-.modal-textarea::placeholder {
+.feedback-textarea::placeholder {
   color: #9ca3af;
 }
 
-.modal-actions {
+/* 输入框 */
+.feedback-input {
+  width: 100%;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  color: #1f2937;
+  background: #f9fafb;
+  outline: none;
+  box-sizing: border-box;
+  margin-bottom: 10px;
+}
+
+.feedback-input:focus {
+  border-color: #f59e0b;
+}
+
+.feedback-input::placeholder {
+  color: #9ca3af;
+}
+
+/* 对话框按钮 */
+.dialog-actions {
   display: flex;
   gap: 10px;
   justify-content: flex-end;
-  margin-top: 16px;
+  margin-top: 4px;
 }
 
-/* 评分 */
-.rating-modal {
-  text-align: center;
+.dialog-btn {
+  border: none;
+  padding: 8px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
 }
 
-.star-rating {
+.dialog-btn:active {
+  transform: scale(0.96);
+}
+
+.cancel-btn {
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  color: #374151;
+}
+
+.confirm-btn {
+  background: #f59e0b;
+  color: #fff;
+}
+
+.confirm-btn:active {
+  background: #d97706;
+}
+
+/* 评分星星 */
+.rating-stars {
   display: flex;
   justify-content: center;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
-.star-btn {
+.star {
   font-size: 36px;
   color: #d1d5db;
-  background: none;
-  border: none;
   cursor: pointer;
-  padding: 0;
-  line-height: 1;
   transition: color 0.15s, transform 0.15s;
 }
 
-.star-btn.active {
+.star.fas.fa-star {
   color: #f59e0b;
 }
 
-.star-btn:active {
+.star:active {
   transform: scale(1.2);
-}
-
-.rating-text {
-  font-size: 14px;
-  color: #6b7280;
-  margin: 0 0 12px;
 }
 </style>

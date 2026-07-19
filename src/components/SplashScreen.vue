@@ -1,31 +1,30 @@
 <template>
-  <div class="splash-screen" :class="{ 'fade-out': fading }">
-    <div class="splash-content">
-      <img src="/assets/logo-180.png" alt="Logo" class="splash-logo" />
-      <p class="splash-text">每日一言，启迪心灵</p>
-      <div class="loading-dots">
-        <span class="dot" v-for="i in 3" :key="i"></span>
+  <Transition name="fade">
+    <div v-if="store.state.splashVisible" id="splash-screen" class="splash-screen">
+      <div class="splash-content">
+        <img src="/assets/logo-180.png" alt="应用Logo" class="splash-logo" loading="eager" width="120" height="120">
+        <p class="splash-text">每日一言，启迪心灵</p>
+        <div class="loading-dots" aria-label="加载中">
+          <div class="dot"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
+        </div>
+        <p class="splash-version">v4.0.0</p>
       </div>
     </div>
-  </div>
+  </Transition>
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { onMounted } from "vue";
+import { useAppStore } from "../stores/app.js";
 
-const emit = defineEmits(["done"]);
-const fading = ref(false);
-
-const SPLASH_DURATION = 1500;
-const FADE_DURATION = 500;
+const store = useAppStore();
 
 onMounted(() => {
   setTimeout(() => {
-    fading.value = true;
-    setTimeout(() => {
-      emit("done");
-    }, FADE_DURATION);
-  }, SPLASH_DURATION);
+    store.state.splashVisible = false;
+  }, 1500);
 });
 </script>
 
@@ -38,13 +37,6 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
-  opacity: 1;
-  transition: opacity 0.5s ease;
-}
-
-.splash-screen.fade-out {
-  opacity: 0;
-  pointer-events: none;
 }
 
 .splash-content {
@@ -53,8 +45,8 @@ onMounted(() => {
 }
 
 .splash-logo {
-  width: 96px;
-  height: 96px;
+  width: 120px;
+  height: 120px;
   margin-bottom: 24px;
   object-fit: contain;
 }
@@ -70,6 +62,7 @@ onMounted(() => {
   display: flex;
   gap: 8px;
   justify-content: center;
+  margin-bottom: 20px;
 }
 
 .dot {
@@ -88,6 +81,12 @@ onMounted(() => {
   animation-delay: 0.4s;
 }
 
+.splash-version {
+  font-size: 14px;
+  opacity: 0.5;
+  letter-spacing: 1px;
+}
+
 @keyframes dot-pulse {
   0%, 80%, 100% {
     transform: scale(0.6);
@@ -97,5 +96,13 @@ onMounted(() => {
     transform: scale(1);
     opacity: 1;
   }
+}
+
+.fade-leave-active {
+  transition: opacity 0.5s ease;
+}
+
+.fade-leave-to {
+  opacity: 0;
 }
 </style>

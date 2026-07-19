@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>启迪心灵 - 每日金句</title>
+
+    <!-- 安全相关meta头 -->
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta http-equiv="X-Frame-Options" content="DENY">
+    <meta http-equiv="X-XSS-Protection" content="1; mode=block">
+    <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+    <meta name="format-detection" content="telephone=no, email=no, address=no">
+
+    <!-- 预连接优化 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+
+    <!-- 样式表 -->
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700&family=Inter:wght@300;400;500&family=Noto+Serif+SC:wght@400;500;700&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- 图标 -->
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/logo-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/logo-16.png">
+    <link rel="apple-touch-icon" href="assets/logo-180.png">
+    <link rel="manifest" href="manifest.json">
+
+    <!-- 预加载关键资源 -->
+    <link rel="preload" href="assets/logo.png" as="image">
+    <link rel="preload" href="assets/01.png" as="image">
+    <link rel="preload" href="style.css" as="style">
+    <link rel="preload" href="script.js" as="script">
+
+    <!-- 离线支持与PWA配置 -->
+    <meta name="theme-color" content="#2C3E6B" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1E2632" media="(prefers-color-scheme: dark)">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="启迪心灵">
+    <meta name="application-name" content="启迪心灵">
+
+    <!-- 启动屏配置 -->
+    <link rel="apple-touch-startup-image" href="assets/splash/launch-iphone.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)">
+    <link rel="apple-touch-startup-image" href="assets/splash/launch-iphonex.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)">
+    <link rel="apple-touch-startup-image" href="assets/splash/launch-ipad.png" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2)">
+
+    <!-- 自适应布局脚本 - 内联以确保尽快执行 -->
+    <script>
+        (function() {
+            const viewport = {
+                width: window.innerWidth,
+                height: window.innerHeight,
+                ratio: window.innerWidth / window.innerHeight
+            };
+            
+            const dpr = window.devicePixelRatio || 1;
+            
+            const MIN_WIDTH = 320;
+            const MIN_HEIGHT = 568;
+            
+            let scaleFactor = Math.min(
+                viewport.width / MIN_WIDTH,
+                viewport.height / MIN_HEIGHT,
+                2.0
+            );
+            scaleFactor = Math.max(0.5, Math.min(scaleFactor, 2.5));
+        
+            function applyAdaptiveLayout() {
+                const root = document.documentElement;
+                
+                root.style.setProperty('--scale-factor', scaleFactor);
+                root.style.setProperty('--viewport-width', viewport.width + 'px');
+                root.style.setProperty('--viewport-height', viewport.height + 'px');
+                root.style.setProperty('--viewport-ratio', viewport.ratio);
+                
+                if (viewport.ratio > 2) {
+                    root.style.setProperty('--layout-mode', 'ultrawide');
+                    document.body?.classList.add('layout-ultrawide');
+                } else if (viewport.ratio < 0.8) {
+                    root.style.setProperty('--layout-mode', 'tall');
+                    document.body?.classList.add('layout-tall');
+                } else {
+                    root.style.setProperty('--layout-mode', 'normal');
+                }
+            }
+            
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', applyAdaptiveLayout);
+            } else {
+                applyAdaptiveLayout();
+            }
+            
+            let resizeTimeout;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimeout);
+                resizeTimeout = setTimeout(() => {
+                    viewport.width = window.innerWidth;
+                    viewport.height = window.innerHeight;
+                    viewport.ratio = viewport.width / viewport.height;
+                    applyAdaptiveLayout();
+                }, 150);
+            });
+        })();
+    </script>
+</head>
+<body>
+    <!-- 启动页 -->
+    <div id="splash-screen" class="splash-screen">
+        <div class="splash-content">
+            <img src="assets/logo.png" alt="应用Logo" class="splash-logo" loading="eager" width="120" height="120">
+            <p class="splash-text">每日一言，启迪心灵</p>
+            <div class="loading-dots" aria-label="加载中">
+                <div class="dot"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+            <p class="splash-version" id="splash-version">v3.0.0</p>
+        </div>
+    </div>
+
+    <!-- 主应用容器 -->
+    <div id="app-container" class="app-container hidden">
+        <!-- 首页 - 核心阅读界面 -->
+        <div id="home-page" class="page active" role="main" aria-label="首页">
+            <!-- 顶部状态栏 -->
+            <div class="status-bar">
+                <span id="current-date" class="date-display"></span>
+                <span id="current-index" class="index-display" aria-live="polite">1/10</span>
+            </div>
+
+            <!-- 金句卡片堆叠区 - 滚筒式 -->
+            <div class="cards-container">
+                <div class="cards-stack" id="cardsStack">
+                    <!-- 上一张卡片 -->
+                    <div id="prev-card" class="phrase-card prev" aria-hidden="true">
+                        <div class="card-content">
+                            <p class="phrase-text">上一句智慧...</p>
+                            <p class="phrase-source"></p>
+                            <div class="emotion-tags"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- 当前金句卡片 -->
+                    <div id="current-card" class="phrase-card active" role="button" tabindex="0" aria-label="当前金句卡片，双击收藏，上下滑动切换">
+                        <div class="card-content">
+                            <p id="current-phrase" class="phrase-text">正在加载智慧金句...</p>
+                            <p id="current-source" class="phrase-source"></p>
+                            <div id="emotion-tags" class="emotion-tags" aria-label="情感标签"></div>
+                        </div>
+                        <div class="card-footer">
+                            <div class="card-hint">
+                                <i class="fas fa-chevron-up" aria-hidden="true"></i>
+                                <span>上滑送走，下滑收回</span>
+                                <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                            </div>
+                        </div>
+                        <!-- 触摸反馈层 -->
+                        <div id="touch-feedback" class="card-feedback"></div>
+                    </div>
+                    
+                    <!-- 下一张卡片 -->
+                    <div id="next-card" class="phrase-card next" aria-hidden="true">
+                        <div class="card-content">
+                            <p class="phrase-text">下一句智慧即将呈现...</p>
+                            <p class="phrase-source"></p>
+                            <div class="emotion-tags"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 卡片堆叠指示器 -->
+                <div class="stack-indicator">
+                    <div class="stack-dots" id="stack-dots" aria-label="当前进度">
+                        <!-- 动态生成10个点 -->
+                    </div>
+                    <p class="indicator-text">上下滑动切换，双击收藏</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 金句详情/专注模式页面 -->
+        <div id="detail-page" class="page" role="dialog" aria-label="金句详情" aria-modal="true">
+            <div class="detail-background" id="detail-bg"></div>
+            <div class="detail-content">
+                <p id="detail-phrase" class="detail-phrase"></p>
+                <p id="detail-source" class="detail-source"></p>
+                <div id="detail-tags" class="detail-tags"></div>
+                <p id="detail-reason" class="detail-reason hidden"></p>
+            </div>
+            
+            <!-- 操作栏 -->
+            <div class="detail-actions">
+                <button id="detail-fav-btn" class="action-btn" aria-label="收藏">
+                    <i class="far fa-heart" aria-hidden="true"></i>
+                </button>
+                <button id="detail-share-btn" class="action-btn" aria-label="分享">
+                    <i class="fas fa-share-alt" aria-hidden="true"></i>
+                </button>
+                <button id="detail-copy-btn" class="action-btn" aria-label="复制">
+                    <i class="far fa-copy" aria-hidden="true"></i>
+                </button>
+                <button id="detail-close-btn" class="action-btn close-btn" aria-label="关闭">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 收藏夹页面 -->
+        <div id="favorites-page" class="page" role="region" aria-label="收藏夹">
+            <div class="page-header">
+                <h1 class="page-title">
+                    <i class="fas fa-heart" aria-hidden="true"></i>
+                    我的收藏
+                </h1>
+                <button id="edit-favorites-btn" class="edit-btn" aria-label="编辑收藏">编辑</button>
+            </div>
+            
+            <div class="favorites-container">
+                <div id="empty-favorites" class="empty-state">
+                    <i class="fas fa-star" aria-hidden="true"></i>
+                    <h3>你收藏的星光，将在这里汇聚</h3>
+                    <p>遇到触动心灵的金句，双击卡片即可收藏</p>
+                </div>
+                
+                <div id="favorites-grid" class="favorites-grid hidden">
+                    <!-- 收藏的金句将通过JS动态添加 -->
+                </div>
+                
+                <!-- 编辑模式工具栏 -->
+                <div id="edit-toolbar" class="edit-toolbar hidden">
+                    <button id="select-all-btn" class="toolbar-btn" aria-label="全选">
+                        <i class="far fa-check-square" aria-hidden="true"></i>
+                        全选
+                    </button>
+                    <button id="delete-selected-btn" class="toolbar-btn delete-btn" aria-label="删除选中">
+                        <i class="far fa-trash-alt" aria-hidden="true"></i>
+                        删除
+                    </button>
+                    <button id="cancel-edit-btn" class="toolbar-btn cancel-btn" aria-label="取消编辑">
+                        取消
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 设置页面 -->
+        <div id="settings-page" class="page" role="region" aria-label="设置">
+            <div class="page-header">
+                <h1 class="page-title">
+                    <i class="fas fa-cog" aria-hidden="true"></i>
+                    设置
+                </h1>
+            </div>
+            
+            <div class="settings-container">
+                <div class="settings-section">
+                    <h3 class="section-title">
+                        <i class="far fa-bell" aria-hidden="true"></i>
+                        每日提醒
+                    </h3>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <p class="setting-name">启用每日提醒</p>
+                            <p class="setting-desc">每天定时接收精选金句</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="daily-reminder-toggle">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="setting-item time-picker-container">
+                        <div class="setting-info">
+                            <p class="setting-name">提醒时间</p>
+                            <p class="setting-desc">设置每日接收金句的时间</p>
+                        </div>
+                        <input type="time" id="reminder-time" value="09:00" class="time-picker">
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3 class="section-title">
+                        <i class="far fa-eye" aria-hidden="true"></i>
+                        显示设置
+                    </h3>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <p class="setting-name">字体大小</p>
+                            <p class="setting-desc">调整金句显示大小</p>
+                        </div>
+                        <div class="font-size-control">
+                            <button class="size-btn" data-size="small" aria-label="小字体">小</button>
+                            <button class="size-btn active" data-size="medium" aria-label="中字体">中</button>
+                            <button class="size-btn" data-size="large" aria-label="大字体">大</button>
+                        </div>
+                    </div>
+                    
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <p class="setting-name">字体风格</p>
+                            <p class="setting-desc">选择衬线或非衬线字体</p>
+                        </div>
+                        <div class="font-family-control">
+                            <button class="font-btn active" data-font="serif" aria-label="衬线字体">衬线体</button>
+                            <button class="font-btn" data-font="sans" aria-label="非衬线字体">非衬线体</button>
+                        </div>
+                    </div>
+                    
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <p class="setting-name">主题</p>
+                            <p class="setting-desc">选择浅色或深色主题</p>
+                        </div>
+                        <div class="theme-control">
+                            <button class="theme-btn active" data-theme="light" aria-label="浅色主题">
+                                <i class="far fa-sun" aria-hidden="true"></i>
+                                浅色
+                            </button>
+                            <button class="theme-btn" data-theme="dark" aria-label="深色主题">
+                                <i class="far fa-moon" aria-hidden="true"></i>
+                                深色
+                            </button>
+                            <button class="theme-btn" data-theme="auto" aria-label="自动主题">
+                                <i class="fas fa-adjust" aria-hidden="true"></i>
+                                自动
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-database" aria-hidden="true"></i>
+                        数据管理
+                    </h3>
+                    <div class="setting-item">
+                        <button id="clear-cache-btn" class="action-setting-btn">
+                            <i class="fas fa-broom" aria-hidden="true"></i>
+                            <span>清除缓存</span>
+                        </button>
+                    </div>
+                    <div class="setting-item">
+                        <button id="export-favorites-btn" class="action-setting-btn">
+                            <i class="fas fa-file-export" aria-hidden="true"></i>
+                            <span>导出收藏</span>
+                        </button>
+                    </div>
+                    <div class="setting-item">
+                        <button id="import-favorites-btn" class="action-setting-btn">
+                            <i class="fas fa-file-import" aria-hidden="true"></i>
+                            <span>导入收藏</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-sync-alt" aria-hidden="true"></i>
+                        刷新金句
+                    </h3>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <p class="setting-name">手动刷新</p>
+                            <p class="setting-desc">获取10条新的金句（每日限3次）</p>
+                        </div>
+                        <button id="refresh-phrases-btn" class="refresh-btn">
+                            <i class="fas fa-redo" aria-hidden="true"></i>
+                            刷新金句
+                        </button>
+                    </div>
+                    <div id="refresh-progress" class="refresh-progress hidden">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="refresh-progress-fill"></div>
+                        </div>
+                        <p id="refresh-status-text" class="refresh-status-text">正在处理刷新请求...</p>
+                    </div>
+                    <p class="refresh-hint" id="refresh-hint">今日还可刷新 <span id="refresh-remaining">3</span> 次</p>
+                </div>
+
+                <!-- 隐私与安全设置 -->
+                <div class="settings-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-shield-alt" aria-hidden="true"></i>
+                        隐私与安全
+                    </h3>
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <p class="setting-name">隐私模式</p>
+                            <p class="setting-desc">隐藏敏感信息，保护隐私</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="privacy-mode-toggle">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <p class="setting-name">会话状态</p>
+                            <p class="setting-desc" id="session-status">已连接</p>
+                        </div>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <p class="setting-name">最后同步</p>
+                            <p class="setting-desc" id="last-sync-time">从未</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-heart" aria-hidden="true"></i>
+                        反馈与评价
+                    </h3>
+                    <div class="setting-item">
+                        <button id="feedback-btn" class="action-setting-btn">
+                            <i class="fas fa-comment-dots" aria-hidden="true"></i>
+                            <span>意见反馈</span>
+                        </button>
+                    </div>
+                    <div class="setting-item">
+                        <button id="rate-btn" class="action-setting-btn">
+                            <i class="fas fa-star" aria-hidden="true"></i>
+                            <span>评价应用</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3 class="section-title">
+                        <i class="far fa-address-card" aria-hidden="true"></i>
+                        关于我们
+                    </h3>
+                    <div class="setting-item">
+                        <button id="about-btn" class="action-setting-btn">
+                            <i class="fas fa-info-circle" aria-hidden="true"></i>
+                            <span>应用介绍</span>
+                        </button>
+                    </div>
+                    <div class="setting-item">
+                        <button id="privacy-btn" class="action-setting-btn">
+                            <i class="fas fa-shield-alt" aria-hidden="true"></i>
+                            <span>隐私政策</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="app-info">
+                    <img src="assets/logo.png" alt="应用Logo" class="app-logo" loading="lazy" width="80" height="80">
+                    <p class="app-name">启迪心灵 - 每日金句</p>
+                    <p class="app-version">版本 3.0.0</p>
+                    <p class="app-cache-info" id="cache-info"></p>
+                    <p class="app-cache-info" id="connection-status"></p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 底部导航栏 -->
+        <nav class="bottom-nav" aria-label="底部导航">
+            <button class="nav-btn active" data-page="home" aria-label="首页">
+                <i class="fas fa-home" aria-hidden="true"></i>
+                <span>首页</span>
+            </button>
+            <button class="nav-btn" data-page="favorites" aria-label="收藏夹">
+                <i class="fas fa-heart" aria-hidden="true"></i>
+                <span>收藏</span>
+            </button>
+            <button class="nav-btn" data-page="settings" aria-label="设置">
+                <i class="fas fa-cog" aria-hidden="true"></i>
+                <span>设置</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- 加载状态覆盖层 -->
+    <div id="loading-overlay" class="overlay hidden" role="alert" aria-label="加载中">
+        <div class="loading-content">
+            <div class="spinner" aria-hidden="true"></div>
+            <h3 id="loading-title">正在加载</h3>
+            <p id="loading-message">请稍候...</p>
+        </div>
+    </div>
+
+    <!-- 网络错误覆盖层 -->
+    <div id="error-overlay" class="overlay hidden" role="alert" aria-label="错误提示">
+        <div class="error-content">
+            <img src="assets/01.png" alt="错误插图" class="error-illustration" loading="lazy" width="160" height="160">
+            <h3 id="error-title">网络连接失败</h3>
+            <p id="error-message">请检查网络后重试</p>
+            <button id="retry-btn" class="retry-btn">
+                <i class="fas fa-redo" aria-hidden="true"></i>
+                重试
+            </button>
+        </div>
+    </div>
+
+    <!-- 意见反馈对话框 -->
+    <div id="feedback-dialog" class="dialog-overlay hidden" role="dialog" aria-label="意见反馈">
+        <div class="dialog feedback-dialog">
+            <h3 class="dialog-title">意见反馈</h3>
+            <div class="feedback-type-selector" role="group" aria-label="反馈类型">
+                <button class="feedback-type-btn active" data-type="suggestion">建议</button>
+                <button class="feedback-type-btn" data-type="bug">问题反馈</button>
+                <button class="feedback-type-btn" data-type="praise">表扬</button>
+                <button class="feedback-type-btn" data-type="other">其他</button>
+            </div>
+            <textarea id="feedback-content" class="feedback-textarea" placeholder="请在这里输入您的反馈内容..." rows="5" aria-label="反馈内容"></textarea>
+            <div class="feedback-contact">
+                <input type="text" id="feedback-contact" class="feedback-input" placeholder="联系方式（选填）" aria-label="联系方式">
+            </div>
+            <div class="dialog-actions">
+                <button id="feedback-cancel" class="dialog-btn cancel-btn">取消</button>
+                <button id="feedback-submit" class="dialog-btn confirm-btn">提交</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 评分对话框 -->
+    <div id="rating-dialog" class="dialog-overlay hidden" role="dialog" aria-label="应用评分">
+        <div class="dialog rating-dialog">
+            <h3 class="dialog-title">评价应用</h3>
+            <div class="rating-stars" role="group" aria-label="评分星级">
+                <i class="far fa-star" data-rating="1" aria-label="1星"></i>
+                <i class="far fa-star" data-rating="2" aria-label="2星"></i>
+                <i class="far fa-star" data-rating="3" aria-label="3星"></i>
+                <i class="far fa-star" data-rating="4" aria-label="4星"></i>
+                <i class="far fa-star" data-rating="5" aria-label="5星"></i>
+            </div>
+            <textarea id="rating-comment" class="feedback-textarea" placeholder="分享您的使用体验（选填）" rows="3" aria-label="评论"></textarea>
+            <div class="dialog-actions">
+                <button id="rating-cancel" class="dialog-btn cancel-btn">取消</button>
+                <button id="rating-submit" class="dialog-btn confirm-btn">提交评分</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 隐私政策对话框 -->
+    <div id="privacy-dialog" class="dialog-overlay hidden" role="dialog" aria-label="隐私政策">
+        <div class="dialog privacy-dialog">
+            <h3 class="dialog-title">隐私政策</h3>
+            <div class="privacy-content" tabindex="0">
+                <p>「启迪心灵」尊重并保护所有用户的个人隐私权。为了给您提供更准确、更有个性化的服务，我们会按照本隐私权政策的规定使用和披露您的个人信息。但我们将以高度的勤勉、审慎义务对待这些信息。除本隐私权政策另有规定外，在未征得您事先许可的情况下，我们不会将这些信息对外披露或向第三方提供。</p>
+                <h4>信息收集</h4>
+                <p>我们收集的信息包括：设备信息、使用日志、收藏内容等。这些信息用于改进应用体验和提供个性化服务。</p>
+                <h4>信息使用</h4>
+                <p>我们不会将您的个人信息出售给第三方。我们可能会使用您的信息来优化应用功能、发送服务通知等。</p>
+                <h4>数据安全</h4>
+                <p>我们采用多种安全措施保护您的数据，包括传输加密、存储加密、访问控制等。</p>
+                <h4>您的权利</h4>
+                <p>您可以随时访问、更正、删除您的个人信息，或导出您的收藏数据。</p>
+                <h4>联系我们</h4>
+                <p>如有任何疑问，请联系我们：qdhbz@outlook.com</p>
+                <p class="privacy-update">最后更新：2026年4月</p>
+            </div>
+            <div class="dialog-actions">
+                <button id="privacy-close" class="dialog-btn confirm-btn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 关于对话框 -->
+    <div id="about-dialog" class="dialog-overlay hidden" role="dialog" aria-label="关于">
+        <div class="dialog about-dialog">
+            <div class="about-header">
+                <img src="assets/logo.png" alt="应用Logo" class="about-logo" loading="lazy" width="90" height="90">
+                <h3 class="dialog-title">关于「启迪心灵」</h3>
+            </div>
+            <div class="about-content">
+                <p>「启迪心灵」是一款专注于呈现精选金句的应用，旨在通过简洁优美的文字，为您的日常生活带来片刻的宁静与启发。</p>
+                <p>我们相信，一句恰到好处的话语，可以照亮心灵，启迪思考，带来力量。</p>
+                <p class="about-features">
+                    <strong>应用特色：</strong><br>
+                    • 每日精选10句优质金句<br>
+                    • 极简设计，专注阅读体验<br>
+                    • 支持收藏与分享<br>
+                    • 个性化阅读设置<br>
+                    • 无广告干扰<br>
+                    • 离线缓存，无网络也可使用<br>
+                    • 数据加密，保护隐私安全
+                </p>
+                <p class="about-quote">"让每一句话，都成为心灵的微光。"</p>
+                <p class="about-version">版本 3.0.0</p>
+            </div>
+            <div class="dialog-actions">
+                <button id="about-close" class="dialog-btn confirm-btn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 确认对话框 -->
+    <div id="confirm-dialog" class="dialog-overlay hidden" role="dialog" aria-label="确认">
+        <div class="dialog">
+            <h3 id="dialog-title" class="dialog-title"></h3>
+            <p id="dialog-message" class="dialog-message"></p>
+            <div class="dialog-actions">
+                <button id="dialog-cancel" class="dialog-btn cancel-btn">取消</button>
+                <button id="dialog-confirm" class="dialog-btn confirm-btn">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知/提示 -->
+    <div id="notification" class="notification hidden" role="alert">
+        <div class="notification-content">
+            <i class="fas fa-check-circle" aria-hidden="true"></i>
+            <span id="notification-text">操作成功</span>
+        </div>
+    </div>
+
+    <!-- 分享图片生成容器（隐藏） -->
+    <div id="share-canvas-container" class="hidden">
+        <canvas id="share-canvas" width="1080" height="1920"></canvas>
+    </div>
+
+    <!-- 主脚本 -->
+    <script src="script.js" defer></script>
+</body>
+</html>

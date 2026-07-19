@@ -1,81 +1,74 @@
 <template>
-  <div class="page" :class="{ active: store.state.currentPage === 'home' }">
+  <div v-show="store.state.currentPage === 'home'">
     <!-- 状态栏 -->
     <div class="status-bar">
-      <span class="date-display">{{ formatDate(new Date()) }}</span>
-      <span class="index-display">{{ store.state.currentIndex + 1 }}/{{ store.state.currentPhrases.length }}</span>
+      <span class="date-display">{{ formattedDate }}</span>
+      <span class="index-display">{{ currentIndex + 1 }}/{{ totalCount }}</span>
     </div>
 
-    <!-- 卡片堆叠容器 -->
+    <!-- 卡片堆叠区 -->
     <div class="cards-container">
       <div class="cards-stack">
-        <!-- 当前卡片 -->
+        <!-- 上一张卡片 -->
+        <div class="phrase-card prev">
+          <div class="card-content">
+            <p class="phrase-text">{{ prevPhrase?.phrase || '上一句智慧...' }}</p>
+            <p class="phrase-source">{{ prevPhrase ? '—— ' + prevPhrase.source : '' }}</p>
+            <div class="emotion-tags">
+              <span v-for="tag in prevEmotionTags" class="emotion-tag">{{ tag }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 当前金句卡片 -->
         <div
-          v-if="currentPhrase"
-          ref="cardRef"
           class="phrase-card active"
-          :style="cardStyle"
+          role="button"
+          tabindex="0"
+          aria-label="当前金句卡片，双击收藏，上下滑动切换"
           @touchstart="onTouchStart"
           @touchmove="onTouchMove"
           @touchend="onTouchEnd"
           @click="onCardClick"
-          @dblclick="onCardDoubleClick"
         >
           <div class="card-content">
-            <div class="phrase-text">{{ currentPhrase.phrase }}</div>
-            <div class="phrase-source">—— {{ currentPhrase.source }}</div>
-          </div>
-
-          <div class="card-footer">
+            <p class="phrase-text">{{ currentPhrase.phrase }}</p>
+            <p class="phrase-source">—— {{ currentPhrase.source }}</p>
             <div class="emotion-tags">
-              <span
-                v-for="tag in emotionTags"
-                :key="tag"
-                class="emotion-tag"
-              >{{ tag }}</span>
-            </div>
-
-            <div class="card-hint">
-              <i>⇅</i>
-              <span>滑动切换</span>
-              <i>♥</i>
-              <span>双击收藏</span>
-              <i>⊙</i>
-              <span>单击详情</span>
+              <span v-for="tag in emotionTags" class="emotion-tag">{{ tag }}</span>
             </div>
           </div>
-
-          <!-- 触摸反馈 -->
-          <div
-            class="card-feedback"
-            :class="swipeDirection"
-            :style="{ opacity: swipeFeedbackOpacity }"
-          ></div>
+          <div class="card-footer">
+            <div class="card-hint">
+              <i class="fas fa-chevron-up"></i>
+              <span>上滑送走，下滑收回</span>
+              <i class="fas fa-chevron-down"></i>
+            </div>
+          </div>
+          <div class="card-feedback"></div>
 
           <!-- 心形收藏动画 -->
-          <div v-if="showHeart" class="heart-animation">♥</div>
+          <div v-if="showHeart" class="heart-animation">&#9829;</div>
         </div>
 
-        <!-- 无数据状态 -->
-        <div v-else class="empty-state">
-          <h3>暂无金句</h3>
-          <p>刷新以获取今日金句</p>
+        <!-- 下一张卡片 -->
+        <div class="phrase-card next">
+          <div class="card-content">
+            <p class="phrase-text">{{ nextPhrase?.phrase || '下一句智慧即将呈现...' }}</p>
+            <p class="phrase-source">{{ nextPhrase ? '—— ' + nextPhrase.source : '' }}</p>
+            <div class="emotion-tags">
+              <span v-for="tag in nextEmotionTags" class="emotion-tag">{{ tag }}</span>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- 底部进度指示器 -->
+      <!-- 堆叠指示器 -->
       <div class="stack-indicator">
         <div class="stack-dots">
-          <span
-            v-for="i in totalCount"
-            :key="i"
-            class="stack-dot"
-            :class="{ active: i - 1 === store.state.currentIndex }"
-          ></span>
+          <div v-for="(_, i) in totalCount" class="stack-dot" :class="{ active: i === currentIndex }"></div>
         </div>
-        <div class="indicator-text">
-          {{ store.state.currentIndex + 1 }} / {{ totalCount }}
-        </div>
+        <p class="indicator-text">上下滑动切换，双击收藏</p>
       </div>
     </div>
   </div>
@@ -91,16 +84,10 @@ const store = useAppStore();
 const SWIPE_THRESHOLD = 50;
 const DAMPING = 0.6;
 
-// DOM ref
-const cardRef = ref(null);
-
 // 触摸状态
-const touchStartY = ref(0);
-const touchCurrentY = ref(0);
-const isDragging = ref(false);
-const swipeOffset = ref(0);
-const swipeFeedbackOpacity = ref(0);
-const swipeDirection = ref("");
+let touchStartY = 0;
+let touchCurrentY = 0;
+let isDragging = false;
 
 // 心形动画
 const showHeart = ref(false);
@@ -109,108 +96,104 @@ const showHeart = ref(false);
 let lastClickTime = 0;
 let clickTimer = null;
 
-// 当前金句
-const currentPhrase = computed(() => store.currentPhrase.value);
+// computed
+const currentPhrase = computed(() => store.currentPhrase);
 
-// 情感标签
 const emotionTags = computed(() => {
-  const p = currentPhrase.value;
-  if (!p || !p.emotion_coordinates) return [];
-  return p.emotion_coordinates.split("-");
+  if (!currentPhrase.value || !currentPhrase.value.emotion_coordinates) return [];
+  return currentPhrase.value.emotion_coordinates.split("-");
 });
 
-// 总数
+const formattedDate = computed(() => formatDate(new Date()));
+
+const currentIndex = computed(() => store.state.currentIndex);
+
 const totalCount = computed(() => {
-  return Math.max(store.state.currentPhrases.length, 10);
+  return store.state.currentPhrases.length || 10;
 });
 
-// 卡片拖动样式
-const cardStyle = computed(() => {
-  if (!isDragging.value || swipeOffset.value === 0) {
-    return {};
-  }
-  const opacity = 1 - Math.abs(swipeOffset.value) / (window.innerHeight * 0.4);
-  return {
-    transform: `translateY(${swipeOffset.value}px)`,
-    opacity: Math.max(opacity, 0.3),
-  };
+const prevPhrase = computed(() => {
+  const phrases = store.state.currentPhrases;
+  if (!phrases || phrases.length === 0) return null;
+  const prevIdx = store.state.currentIndex - 1;
+  if (prevIdx < 0) return null;
+  return phrases[prevIdx];
+});
+
+const prevEmotionTags = computed(() => {
+  if (!prevPhrase.value || !prevPhrase.value.emotion_coordinates) return [];
+  return prevPhrase.value.emotion_coordinates.split("-");
+});
+
+const nextPhrase = computed(() => {
+  const phrases = store.state.currentPhrases;
+  if (!phrases || phrases.length === 0) return null;
+  const nextIdx = store.state.currentIndex + 1;
+  if (nextIdx >= phrases.length) return null;
+  return phrases[nextIdx];
+});
+
+const nextEmotionTags = computed(() => {
+  if (!nextPhrase.value || !nextPhrase.value.emotion_coordinates) return [];
+  return nextPhrase.value.emotion_coordinates.split("-");
 });
 
 // --- 触摸事件 ---
 function onTouchStart(e) {
   if (store.state.isAnimating) return;
   const touch = e.touches[0];
-  touchStartY.value = touch.clientY;
-  touchCurrentY.value = touch.clientY;
-  isDragging.value = true;
-  swipeDirection.value = "";
+  touchStartY = touch.clientY;
+  touchCurrentY = touch.clientY;
+  isDragging = true;
   store.state.isDragging = true;
 }
 
 function onTouchMove(e) {
-  if (!isDragging.value) return;
+  if (!isDragging) return;
   const touch = e.touches[0];
-  touchCurrentY.value = touch.clientY;
-  const delta = touchCurrentY.value - touchStartY.value;
-  swipeOffset.value = delta * DAMPING;
-  swipeFeedbackOpacity.value = Math.min(Math.abs(delta) / SWIPE_THRESHOLD, 1);
-  swipeDirection.value = delta > 0 ? "swipe-down" : "swipe-up";
+  touchCurrentY = touch.clientY;
 }
 
 function onTouchEnd() {
-  if (!isDragging.value) return;
-  isDragging.value = false;
+  if (!isDragging) return;
+  isDragging = false;
   store.state.isDragging = false;
 
-  const delta = touchCurrentY.value - touchStartY.value;
+  const delta = touchCurrentY - touchStartY;
 
   if (Math.abs(delta) >= SWIPE_THRESHOLD) {
-    // 超过阈值，切换卡片
     if (delta > 0) {
       goPrev();
     } else {
       goNext();
     }
+    triggerHeartAnimation();
   }
-
-  // 重置状态
-  swipeOffset.value = 0;
-  swipeFeedbackOpacity.value = 0;
-  swipeDirection.value = "";
 }
 
 // --- 单击 / 双击处理 ---
 function onCardClick() {
   const now = Date.now();
-  if (now - lastClickTime < 300) {
+  if (now - lastClickTime < 250) {
     // 双击：收藏
     lastClickTime = 0;
     if (clickTimer) {
       clearTimeout(clickTimer);
       clickTimer = null;
     }
-    onCardDoubleClick();
+    store.toggleFavorite(currentPhrase.value);
+    triggerHeartAnimation();
     return;
   }
   lastClickTime = now;
   clickTimer = setTimeout(() => {
-    // 单击：打开详情
+    // 单击超过 250ms 无第二次点击：打开详情
+    clickTimer = null;
     if (currentPhrase.value) {
       store.state.currentPage = "detail";
       store.state.currentDetailPhrase = currentPhrase.value;
     }
   }, 250);
-}
-
-function onCardDoubleClick() {
-  if (clickTimer) {
-    clearTimeout(clickTimer);
-    clickTimer = null;
-  }
-  if (currentPhrase.value) {
-    store.toggleFavorite(currentPhrase.value);
-    triggerHeartAnimation();
-  }
 }
 
 // --- 心形动画 ---
@@ -250,10 +233,12 @@ function handleKeydown(e) {
     case "ArrowUp":
       e.preventDefault();
       goPrev();
+      triggerHeartAnimation();
       break;
     case "ArrowDown":
       e.preventDefault();
       goNext();
+      triggerHeartAnimation();
       break;
     case " ":
     case "Enter":
@@ -266,10 +251,8 @@ function handleKeydown(e) {
     case "f":
     case "F":
       e.preventDefault();
-      if (currentPhrase.value) {
-        store.toggleFavorite(currentPhrase.value);
-        triggerHeartAnimation();
-      }
+      store.toggleFavorite(currentPhrase.value);
+      triggerHeartAnimation();
       break;
   }
 }
@@ -282,3 +265,32 @@ onUnmounted(() => {
   window.removeEventListener("keydown", handleKeydown);
 });
 </script>
+
+<style scoped>
+.heart-animation {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 64px;
+  color: #e74c3c;
+  pointer-events: none;
+  animation: heart-float 0.7s ease-out forwards;
+  z-index: 10;
+}
+
+@keyframes heart-float {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -80%) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -120%) scale(1);
+  }
+}
+</style>
